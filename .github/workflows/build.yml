@@ -7,6 +7,10 @@ on:
         description: "rusty_v8 crate version (e.g. 130.0.7)"
         required: true
         default: "130.0.7"
+      preserve_release_assets:
+        description: "Keep existing release assets when rebuilding a published version"
+        type: boolean
+        default: false
 
 jobs:
   build:
@@ -423,6 +427,7 @@ jobs:
       - uses: softprops/action-gh-release@v3
         with:
           tag_name: v${{ inputs.v8_version }}
+          overwrite_files: ${{ !inputs.preserve_release_assets }}
           name: "rusty_v8 v${{ inputs.v8_version }}"
           body: |
             Prebuilt `librusty_v8.a` for mobile targets, compiled from [rusty_v8 v${{ inputs.v8_version }}](https://github.com/denoland/rusty_v8/releases/tag/v${{ inputs.v8_version }}).
