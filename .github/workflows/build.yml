@@ -158,6 +158,12 @@ jobs:
           V8_SRC="$GITHUB_WORKSPACE/rusty_v8-src"
           echo "V8_SRC=$V8_SRC" >> "$GITHUB_ENV"
 
+          # Some Chromium Clang revisions ship Android compiler-rt separately.
+          # The downloader reads the parent .gclient, outside the shared source cache.
+          if grep -q '^def DownloadAndUnpackClangAndroidRuntime(' "$V8_SRC/tools/clang/scripts/update.py"; then
+            printf '%s\n' 'target_os = ["android"]' > "$GITHUB_WORKSPACE/.gclient"
+          fi
+
           # v149-v150 的 chromium_build revision 删除了 android_ndk_version
           # 声明，但 BUILD.gn 仍然引用它。用实际使用的 NDK 版本补回；
           # 已声明该变量的旧版和未来修复版保持不变。
