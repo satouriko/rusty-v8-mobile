@@ -6,24 +6,16 @@ on:
       v8_version:
         description: "rusty_v8 crate version (e.g. 130.0.7)"
         required: true
-        default: "130.0.7"
+        default: "158.0.0"
 
 jobs:
   build:
+    if: inputs.v8_version == '158.0.0'
     strategy:
       # 一个 target 失败就取消其他——反正要重跑，省时间
       fail-fast: true
       matrix:
         include:
-          - target: aarch64-linux-android
-            os: ubuntu-latest
-            lib_suffix: aarch64-linux-android
-          - target: x86_64-linux-android
-            os: ubuntu-latest
-            lib_suffix: x86_64-linux-android
-          - target: aarch64-apple-ios
-            os: macos-latest
-            lib_suffix: aarch64-apple-ios
           - target: aarch64-apple-ios-sim
             os: macos-latest
             lib_suffix: aarch64-apple-ios-sim
@@ -409,19 +401,35 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     permissions:
+      actions: read
       contents: write
     steps:
       - uses: actions/download-artifact@v7
         with:
+          name: librusty_v8-aarch64-apple-ios-sim
+
+      - name: Restore verified v158.0.0 build artifacts
+        uses: actions/download-artifact@v7
+        with:
+          github-token: ${{ github.token }}
+          run-id: '46915841710'
+          artifact-ids: '15636650251,15635125485,15634236795'
           merge-multiple: true
 
-      - run: ls -lh *.a.gz *.rs 2>/dev/null || true
+      - name: Verify the four release asset pairs
+        run: |
+          for target in aarch64-linux-android x86_64-linux-android aarch64-apple-ios aarch64-apple-ios-sim; do
+            test -s "src_binding_release_${target}.rs"
+            gzip -t "librusty_v8_release_${target}.a.gz"
+          done
 
       # make_latest 默认 "legacy"——GitHub 用 semver + 创建日期联合判断
       # （semver 优先，日期做 tiebreaker）。补老 major patch（如 146.9.1）
       # 时 147.1.0 保持 Latest 不被顶掉，不需要我们自己算。
       - uses: softprops/action-gh-release@v3
         with:
+          target_commitish: main
+          overwrite_files: false
           tag_name: v${{ inputs.v8_version }}
           name: "rusty_v8 v${{ inputs.v8_version }}"
           body: |
